@@ -1,6 +1,6 @@
-# Qdrant Semantic Search with RAG
+# Qdrant Semantic Search with Tool-Calling
 
-A semantic product search engine using Qdrant (vector database), SentenceTransformers (embeddings), and Ollama (local LLM) for Retrieval-Augmented Generation.
+A semantic product search engine using Qdrant (vector database), SentenceTransformers (embeddings), and Ollama (local LLM). Qdrant is exposed as a **tool** — the LLM decides when to call it and what to search for.
 
 ---
 
@@ -13,9 +13,11 @@ Product descriptions
         ↓
 [Qdrant] stores vectors + metadata, builds HNSW index
         ↓
-User query → encode → find nearest vectors (cosine similarity) + filter by metadata
+Customer message → [Ollama / llama3.2:3b] decides to call search_products tool
         ↓
-[Ollama / gemma3:1b] receives retrieved results as context → generates answer
+[search_products] encodes query → Qdrant vector search (+ optional filter)
+        ↓
+Tool results returned to LLM → natural language answer
 ```
 
 ### Key concepts
@@ -26,6 +28,7 @@ User query → encode → find nearest vectors (cosine similarity) + filter by m
 - **HNSW index** — the graph structure Qdrant builds internally to find nearest vectors fast (no GPU needed).
 - **Payload** — structured metadata (name, category, price) stored alongside each vector, used for filtering.
 - **RAG** — instead of relying on an LLM's training data, we retrieve relevant context from Qdrant and inject it into the prompt.
+- **Tool calling** — instead of hard-coding when to search, the LLM autonomously decides to invoke `search_products`, what query to use, and whether to filter by category.
 
 ---
 
@@ -74,10 +77,12 @@ Install Ollama (Windows):
 irm https://ollama.com/install.ps1 | iex
 ```
 
-Pull the model (~800 MB, downloaded once):
+Pull the model (~2 GB, downloaded once):
 ```powershell
-ollama pull gemma3:1b
+ollama pull llama3.2:3b
 ```
+
+> **Note:** `llama3.2:3b` is required — `gemma3:1b` does not support tool calling (returns HTTP 400).
 
 Ollama runs as a background service on `localhost:11434` after installation.
 
@@ -91,10 +96,18 @@ python .\search.py
 
 Expected output:
 ```
-Result with filter [apparel]: Adidas T-shirt
+Collection seeded.
 
-LLM answer: Based on the provided context, the Adidas T-shirt is a great sporty option...
+Customer: I need something sporty to work out in
+  [tool] search_products({'query': 'sporty workout clothing', 'category': 'apparel'})
+Assistant: The Adidas T-shirt would be a great pick — it's designed for fitness and...
+
+Customer: what shoes do you have for winter?
+  [tool] search_products({'query': 'warm winter shoes'})
+Assistant: We have the Winter boots, perfect for keeping your feet warm...
 ```
+
+The `[tool]` lines show the LLM autonomously choosing the query and filters.
 
 ---
 
@@ -114,50 +127,67 @@ qdrant/
 ### 1. Connect to Qdrant and load the embedding model
 ```python
 client = QdrantClient("localhost", port=6333)
-model = SentenceTransformer('all-MiniLM-L6-v2')
+embed_model = SentenceTransformer('all-MiniLM-L6-v2')
 ```
 `all-MiniLM-L6-v2` is a 22M-parameter BERT model that produces 384-dimensional vectors. Downloaded from HuggingFace on first run and cached locally.
 
-### 2. Create the collection
+### 2. Create the collection and index products
 ```python
 client.create_collection(
     collection_name=COLLECTION_NAME,
     vectors_config=VectorParams(size=384, distance=Distance.COSINE),
 )
-```
-A collection is like a table — it holds vectors of a fixed dimension (`384`) and uses cosine distance to compare them.
-
-### 3. Index products
-```python
 client.upsert(points=[{
     "id": p["id"],
-    "vector": model.encode(p["desc"]).tolist(),
+    "vector": embed_model.encode(p["desc"]).tolist(),
     "payload": p
 }])
 ```
-Each product's `desc` field is encoded into a vector and stored with its full metadata as payload.
+Each product's `desc` is encoded into a 384-dim vector and stored with its full metadata as payload.
 
-### 4. Semantic search with metadata filter
+### 3. Define the tool schema
 ```python
-results = client.query_points(
-    query=model.encode("something sporty").tolist(),
-    query_filter=Filter(must=[FieldCondition(key="category", match=MatchValue(value="apparel"))]),
-    limit=1
-)
+TOOLS = [{
+    "type": "function",
+    "function": {
+        "name": "search_products",
+        "description": "Search the product catalogue using a natural-language query...",
+        "parameters": {
+            "properties": {
+                "query":    {"type": "string"},
+                "category": {"type": "string"},   # optional filter
+                "limit":    {"type": "integer"},
+            }
+        }
+    }
+}]
 ```
-Qdrant finds the vector nearest to the query *within* the `apparel` category only.
+This JSON schema is passed to the LLM so it knows the tool exists and what arguments it accepts.
 
-### 5. RAG — pass results to local LLM
+### 4. Implement the tool
 ```python
-response = ollama.chat(
-    model="gemma3:1b",
-    messages=[
-        {"role": "system", "content": "Answer based only on the provided product context."},
-        {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {query_text}"},
-    ]
-)
+def search_products(query, category=None, limit=3):
+    query_vector = embed_model.encode(query).tolist()
+    hits = client.query_points(
+        query=query_vector,
+        query_filter=Filter(must=[FieldCondition(key="category", match=MatchValue(value=category))]) if category else None,
+        limit=limit,
+    ).points
+    return [h.payload for h in hits]
 ```
-The retrieved product data is injected into the prompt as context. The LLM generates a natural language answer grounded in that data — not from its training weights.
+The actual Qdrant semantic search. Encodes the LLM's query string and returns matching product payloads.
+
+### 5. Agentic loop
+```python
+while True:
+    response = ollama.chat(model=LLM_MODEL, messages=messages, tools=TOOLS)
+    if not response["message"].get("tool_calls"):
+        return response["message"]["content"]   # final answer
+    for call in response["message"]["tool_calls"]:
+        result = dispatch_tool(call["function"]["name"], call["function"]["arguments"])
+        messages.append({"role": "tool", "content": json.dumps(result)})
+```
+The loop runs until the LLM stops requesting tools. On each turn the LLM either calls a tool (with its own choice of query/filters) or produces a final answer.
 
 ---
 
@@ -174,15 +204,17 @@ If you change the model, update `size` in `VectorParams` to match:
 
 ## Swapping the LLM
 
-Change the `model` parameter in `ollama.chat()` and pull the new model:
+Change `LLM_MODEL` in `search.py` and pull the new model. The model **must support tool calling**:
 
 | Model | Size | Notes |
 |---|---|---|
-| `gemma3:1b` | ~0.8 GB | Default, fast |
-| `phi3:mini` | ~2.3 GB | Best quality/size ratio |
-| `llama3.2:1b` | ~1.3 GB | Meta |
-| `tinyllama` | ~0.6 GB | Smallest |
+| `llama3.2:3b` | ~2 GB | Default |
+| `llama3.2:1b` | ~1.3 GB | Smallest with tool support |
+| `qwen2.5:3b` | ~2 GB | Good alternative |
+| `mistral:7b` | ~4.1 GB | Higher quality |
 
 ```powershell
-ollama pull phi3:mini
+ollama pull llama3.2:1b
 ```
+
+> Models that do **not** support tools (e.g. `gemma3:1b`, `tinyllama`) will return HTTP 400.

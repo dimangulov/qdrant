@@ -42,8 +42,8 @@ if (Get-Command ollama -ErrorAction SilentlyContinue) {
     Write-Host "Ollama installed." -ForegroundColor Green
 }
 
-Write-Host "`n=== 6. Pulling gemma3:1b model (~800 MB) ===" -ForegroundColor Cyan
-ollama pull gemma3:1b
+Write-Host "`n=== 6. Pulling llama3.2:3b model (~2 GB) ===" -ForegroundColor Cyan
+ollama pull llama3.2:3b
 Write-Host "Model ready." -ForegroundColor Green
 
 Write-Host "`n=== All done! Run the demo with: ===" -ForegroundColor Cyan
