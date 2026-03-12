@@ -1,0 +1,678 @@
+{
+  "configuration" : { },
+  "description" : "Semantic product search using Qdrant as an LLM tool",
+  "documentation" : { },
+  "id" : 1,
+  "lastModifiedAgent" : "structurizr-ui",
+  "lastModifiedDate" : "2026-03-12T09:55:02Z",
+  "model" : {
+    "people" : [ {
+      "description" : "Asks natural-language product questions",
+      "id" : "1",
+      "name" : "Customer",
+      "properties" : {
+        "structurizr.dsl.identifier" : "customer"
+      },
+      "relationships" : [ {
+        "description" : "Sends message",
+        "destinationId" : "4",
+        "id" : "12",
+        "sourceId" : "1",
+        "tags" : "Relationship"
+      }, {
+        "description" : "Sends message",
+        "destinationId" : "3",
+        "id" : "13",
+        "linkedRelationshipId" : "12",
+        "sourceId" : "1"
+      }, {
+        "description" : "Sends message",
+        "destinationId" : "2",
+        "id" : "14",
+        "linkedRelationshipId" : "12",
+        "sourceId" : "1"
+      } ],
+      "tags" : "Element,Person"
+    } ],
+    "softwareSystems" : [ {
+      "containers" : [ {
+        "components" : [ {
+          "description" : "Iterates until the LLM stops requesting tools",
+          "documentation" : { },
+          "id" : "4",
+          "name" : "Agent Loop",
+          "properties" : {
+            "structurizr.dsl.identifier" : "agentLoop"
+          },
+          "relationships" : [ {
+            "description" : "chat() with tools= schema",
+            "destinationId" : "11",
+            "id" : "15",
+            "sourceId" : "4",
+            "tags" : "Relationship",
+            "technology" : "HTTP / ollama Python SDK"
+          }, {
+            "description" : "chat() with tools= schema",
+            "destinationId" : "10",
+            "id" : "16",
+            "linkedRelationshipId" : "15",
+            "sourceId" : "4",
+            "technology" : "HTTP / ollama Python SDK"
+          }, {
+            "description" : "Dispatches tool call",
+            "destinationId" : "6",
+            "id" : "23",
+            "sourceId" : "4",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Appends tool result, re-prompts",
+            "destinationId" : "11",
+            "id" : "34",
+            "sourceId" : "4",
+            "tags" : "Relationship",
+            "technology" : "HTTP / ollama Python SDK"
+          }, {
+            "description" : "Prints answer",
+            "destinationId" : "1",
+            "id" : "36",
+            "sourceId" : "4",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component"
+        }, {
+          "description" : "JSON schema describing search_products to the LLM",
+          "documentation" : { },
+          "id" : "5",
+          "name" : "Tool Definition",
+          "properties" : {
+            "structurizr.dsl.identifier" : "toolDef"
+          },
+          "tags" : "Element,Component"
+        }, {
+          "description" : "Encodes query, calls Qdrant, returns payloads",
+          "documentation" : { },
+          "id" : "6",
+          "name" : "search_products()",
+          "properties" : {
+            "structurizr.dsl.identifier" : "toolImpl"
+          },
+          "relationships" : [ {
+            "description" : "Encodes query string",
+            "destinationId" : "7",
+            "id" : "24",
+            "sourceId" : "6",
+            "tags" : "Relationship",
+            "technology" : "in-process"
+          }, {
+            "description" : "query_points() vector search",
+            "destinationId" : "9",
+            "id" : "25",
+            "sourceId" : "6",
+            "tags" : "Relationship",
+            "technology" : "HTTP :6333 / qdrant-client"
+          }, {
+            "description" : "query_points() vector search",
+            "destinationId" : "8",
+            "id" : "26",
+            "linkedRelationshipId" : "25",
+            "sourceId" : "6",
+            "technology" : "HTTP :6333 / qdrant-client"
+          }, {
+            "description" : "Returns JSON product list",
+            "destinationId" : "4",
+            "id" : "33",
+            "sourceId" : "6",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component"
+        }, {
+          "description" : "Encodes text to 384-dim vectors (all-MiniLM-L6-v2)",
+          "documentation" : { },
+          "id" : "7",
+          "name" : "SentenceTransformer",
+          "properties" : {
+            "structurizr.dsl.identifier" : "embedder"
+          },
+          "tags" : "Element,Component"
+        } ],
+        "description" : "Python agent that orchestrates the tool-calling loop",
+        "documentation" : { },
+        "id" : "3",
+        "name" : "search.py",
+        "properties" : {
+          "structurizr.dsl.identifier" : "app"
+        },
+        "relationships" : [ {
+          "description" : "chat() with tools= schema",
+          "destinationId" : "11",
+          "id" : "17",
+          "linkedRelationshipId" : "15",
+          "sourceId" : "3",
+          "technology" : "HTTP / ollama Python SDK"
+        }, {
+          "description" : "chat() with tools= schema",
+          "destinationId" : "10",
+          "id" : "18",
+          "linkedRelationshipId" : "15",
+          "sourceId" : "3",
+          "technology" : "HTTP / ollama Python SDK"
+        }, {
+          "description" : "query_points() vector search",
+          "destinationId" : "9",
+          "id" : "27",
+          "linkedRelationshipId" : "25",
+          "sourceId" : "3",
+          "technology" : "HTTP :6333 / qdrant-client"
+        }, {
+          "description" : "query_points() vector search",
+          "destinationId" : "8",
+          "id" : "28",
+          "linkedRelationshipId" : "25",
+          "sourceId" : "3",
+          "technology" : "HTTP :6333 / qdrant-client"
+        }, {
+          "description" : "Prints answer",
+          "destinationId" : "1",
+          "id" : "37",
+          "linkedRelationshipId" : "36",
+          "sourceId" : "3"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Python 3.10+"
+      }, {
+        "components" : [ {
+          "description" : "Collection: 384-dim cosine vectors + payload (name, category, price, desc)",
+          "documentation" : { },
+          "id" : "9",
+          "name" : "enterprise_retail",
+          "properties" : {
+            "structurizr.dsl.identifier" : "collection"
+          },
+          "relationships" : [ {
+            "description" : "Returns scored payloads",
+            "destinationId" : "6",
+            "id" : "29",
+            "sourceId" : "9",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Returns scored payloads",
+            "destinationId" : "3",
+            "id" : "30",
+            "linkedRelationshipId" : "29",
+            "sourceId" : "9"
+          } ],
+          "tags" : "Element,Component"
+        } ],
+        "description" : "Stores product vectors and metadata, answers nearest-neighbour queries",
+        "documentation" : { },
+        "id" : "8",
+        "name" : "Qdrant",
+        "properties" : {
+          "structurizr.dsl.identifier" : "qdrant"
+        },
+        "relationships" : [ {
+          "description" : "Returns scored payloads",
+          "destinationId" : "6",
+          "id" : "31",
+          "linkedRelationshipId" : "29",
+          "sourceId" : "8"
+        }, {
+          "description" : "Returns scored payloads",
+          "destinationId" : "3",
+          "id" : "32",
+          "linkedRelationshipId" : "29",
+          "sourceId" : "8"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Docker / qdrant/qdrant"
+      }, {
+        "components" : [ {
+          "description" : "Decides when to call tools and generates the final answer",
+          "documentation" : { },
+          "id" : "11",
+          "name" : "llama3.2:3b",
+          "properties" : {
+            "structurizr.dsl.identifier" : "llm"
+          },
+          "relationships" : [ {
+            "description" : "Returns tool_call request",
+            "destinationId" : "4",
+            "id" : "19",
+            "sourceId" : "11",
+            "tags" : "Relationship"
+          }, {
+            "description" : "Returns tool_call request",
+            "destinationId" : "3",
+            "id" : "20",
+            "linkedRelationshipId" : "19",
+            "sourceId" : "11"
+          }, {
+            "description" : "Returns final text answer",
+            "destinationId" : "4",
+            "id" : "35",
+            "sourceId" : "11",
+            "tags" : "Relationship"
+          } ],
+          "tags" : "Element,Component"
+        } ],
+        "description" : "Serves the local LLM over HTTP on localhost:11434",
+        "documentation" : { },
+        "id" : "10",
+        "name" : "Ollama",
+        "properties" : {
+          "structurizr.dsl.identifier" : "ollama"
+        },
+        "relationships" : [ {
+          "description" : "Returns tool_call request",
+          "destinationId" : "4",
+          "id" : "21",
+          "linkedRelationshipId" : "19",
+          "sourceId" : "10"
+        }, {
+          "description" : "Returns tool_call request",
+          "destinationId" : "3",
+          "id" : "22",
+          "linkedRelationshipId" : "19",
+          "sourceId" : "10"
+        } ],
+        "tags" : "Element,Container",
+        "technology" : "Ollama service"
+      } ],
+      "description" : "Agentic semantic search with tool calling",
+      "documentation" : { },
+      "id" : "2",
+      "name" : "Product Search System",
+      "properties" : {
+        "structurizr.dsl.identifier" : "system"
+      },
+      "relationships" : [ {
+        "description" : "Prints answer",
+        "destinationId" : "1",
+        "id" : "38",
+        "linkedRelationshipId" : "36",
+        "sourceId" : "2"
+      } ],
+      "tags" : "Element,Software System"
+    } ]
+  },
+  "name" : "Qdrant Tool-Calling Search",
+  "properties" : {
+    "structurizr.inspection.info" : "0",
+    "structurizr.inspection.ignore" : "0",
+    "structurizr.inspection.error" : "21",
+    "structurizr.inspection.warning" : "0",
+    "structurizr.dsl" : "d29ya3NwYWNlICJRZHJhbnQgVG9vbC1DYWxsaW5nIFNlYXJjaCIgIlNlbWFudGljIHByb2R1Y3Qgc2VhcmNoIHVzaW5nIFFkcmFudCBhcyBhbiBMTE0gdG9vbCIgewoKICAgIG1vZGVsIHsKICAgICAgICBjdXN0b21lciA9IHBlcnNvbiAiQ3VzdG9tZXIiICJBc2tzIG5hdHVyYWwtbGFuZ3VhZ2UgcHJvZHVjdCBxdWVzdGlvbnMiCgogICAgICAgIHN5c3RlbSA9IHNvZnR3YXJlU3lzdGVtICJQcm9kdWN0IFNlYXJjaCBTeXN0ZW0iICJBZ2VudGljIHNlbWFudGljIHNlYXJjaCB3aXRoIHRvb2wgY2FsbGluZyIgewoKICAgICAgICAgICAgYXBwID0gY29udGFpbmVyICJzZWFyY2gucHkiICJQeXRob24gYWdlbnQgdGhhdCBvcmNoZXN0cmF0ZXMgdGhlIHRvb2wtY2FsbGluZyBsb29wIiAiUHl0aG9uIDMuMTArIiB7CiAgICAgICAgICAgICAgICBhZ2VudExvb3AgID0gY29tcG9uZW50ICJBZ2VudCBMb29wIiAgICAgICAgIkl0ZXJhdGVzIHVudGlsIHRoZSBMTE0gc3RvcHMgcmVxdWVzdGluZyB0b29scyIKICAgICAgICAgICAgICAgIHRvb2xEZWYgICAgPSBjb21wb25lbnQgIlRvb2wgRGVmaW5pdGlvbiIgICAiSlNPTiBzY2hlbWEgZGVzY3JpYmluZyBzZWFyY2hfcHJvZHVjdHMgdG8gdGhlIExMTSIKICAgICAgICAgICAgICAgIHRvb2xJbXBsICAgPSBjb21wb25lbnQgInNlYXJjaF9wcm9kdWN0cygpIiAiRW5jb2RlcyBxdWVyeSwgY2FsbHMgUWRyYW50LCByZXR1cm5zIHBheWxvYWRzIgogICAgICAgICAgICAgICAgZW1iZWRkZXIgICA9IGNvbXBvbmVudCAiU2VudGVuY2VUcmFuc2Zvcm1lciIgIkVuY29kZXMgdGV4dCB0byAzODQtZGltIHZlY3RvcnMgKGFsbC1NaW5pTE0tTDYtdjIpIgogICAgICAgICAgICB9CgogICAgICAgICAgICBxZHJhbnQgPSBjb250YWluZXIgIlFkcmFudCIgIlN0b3JlcyBwcm9kdWN0IHZlY3RvcnMgYW5kIG1ldGFkYXRhLCBhbnN3ZXJzIG5lYXJlc3QtbmVpZ2hib3VyIHF1ZXJpZXMiICJEb2NrZXIgLyBxZHJhbnQvcWRyYW50IiB7CiAgICAgICAgICAgICAgICBjb2xsZWN0aW9uID0gY29tcG9uZW50ICJlbnRlcnByaXNlX3JldGFpbCIgIkNvbGxlY3Rpb246IDM4NC1kaW0gY29zaW5lIHZlY3RvcnMgKyBwYXlsb2FkIChuYW1lLCBjYXRlZ29yeSwgcHJpY2UsIGRlc2MpIgogICAgICAgICAgICB9CgogICAgICAgICAgICBvbGxhbWEgPSBjb250YWluZXIgIk9sbGFtYSIgIlNlcnZlcyB0aGUgbG9jYWwgTExNIG92ZXIgSFRUUCBvbiBsb2NhbGhvc3Q6MTE0MzQiICJPbGxhbWEgc2VydmljZSIgewogICAgICAgICAgICAgICAgbGxtID0gY29tcG9uZW50ICJsbGFtYTMuMjozYiIgIkRlY2lkZXMgd2hlbiB0byBjYWxsIHRvb2xzIGFuZCBnZW5lcmF0ZXMgdGhlIGZpbmFsIGFuc3dlciIKICAgICAgICAgICAgfQogICAgICAgIH0KCiAgICAgICAgIyByZWxhdGlvbnNoaXBzCiAgICAgICAgY3VzdG9tZXIgICAtPiBhZ2VudExvb3AgICJTZW5kcyBtZXNzYWdlIgogICAgICAgIGFnZW50TG9vcCAgLT4gbGxtICAgICAgICAiY2hhdCgpIHdpdGggdG9vbHM9IHNjaGVtYSIgICAgICAgICJIVFRQIC8gb2xsYW1hIFB5dGhvbiBTREsiCiAgICAgICAgbGxtICAgICAgICAtPiBhZ2VudExvb3AgICJSZXR1cm5zIHRvb2xfY2FsbCByZXF1ZXN0IgogICAgICAgIGFnZW50TG9vcCAgLT4gdG9vbEltcGwgICAiRGlzcGF0Y2hlcyB0b29sIGNhbGwiCiAgICAgICAgdG9vbEltcGwgICAtPiBlbWJlZGRlciAgICJFbmNvZGVzIHF1ZXJ5IHN0cmluZyIgICAgICAgICAgICAgImluLXByb2Nlc3MiCiAgICAgICAgdG9vbEltcGwgICAtPiBjb2xsZWN0aW9uICJxdWVyeV9wb2ludHMoKSB2ZWN0b3Igc2VhcmNoIiAgICAgIkhUVFAgOjYzMzMgLyBxZHJhbnQtY2xpZW50IgogICAgICAgIGNvbGxlY3Rpb24gLT4gdG9vbEltcGwgICAiUmV0dXJucyBzY29yZWQgcGF5bG9hZHMiCiAgICAgICAgdG9vbEltcGwgICAtPiBhZ2VudExvb3AgICJSZXR1cm5zIEpTT04gcHJvZHVjdCBsaXN0IgogICAgICAgIGFnZW50TG9vcCAgLT4gbGxtICAgICAgICAiQXBwZW5kcyB0b29sIHJlc3VsdCwgcmUtcHJvbXB0cyIgICJIVFRQIC8gb2xsYW1hIFB5dGhvbiBTREsiCiAgICAgICAgbGxtICAgICAgICAtPiBhZ2VudExvb3AgICJSZXR1cm5zIGZpbmFsIHRleHQgYW5zd2VyIgogICAgICAgIGFnZW50TG9vcCAgLT4gY3VzdG9tZXIgICAiUHJpbnRzIGFuc3dlciIKICAgIH0KCiAgICB2aWV3cyB7CgogICAgICAgIHN5c3RlbUNvbnRleHQgc3lzdGVtICJTeXN0ZW1Db250ZXh0IiB7CiAgICAgICAgICAgIGluY2x1ZGUgKgogICAgICAgICAgICBhdXRvbGF5b3V0IGxyCiAgICAgICAgICAgIHRpdGxlICJTeXN0ZW0gQ29udGV4dCDigJQgUHJvZHVjdCBTZWFyY2ggU3lzdGVtIgogICAgICAgIH0KCiAgICAgICAgY29udGFpbmVyIHN5c3RlbSAiQ29udGFpbmVycyIgewogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgYXV0b2xheW91dCBscgogICAgICAgICAgICB0aXRsZSAiQ29udGFpbmVycyDigJQgUHJvZHVjdCBTZWFyY2ggU3lzdGVtIgogICAgICAgIH0KCiAgICAgICAgY29tcG9uZW50IGFwcCAiQ29tcG9uZW50cyIgewogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgYXV0b2xheW91dCBscgogICAgICAgICAgICB0aXRsZSAiQ29tcG9uZW50cyDigJQgc2VhcmNoLnB5IgogICAgICAgIH0KCiAgICAgICAgZHluYW1pYyBhcHAgIlRvb2xDYWxsaW5nRmxvdyIgIlNpbmdsZSB0dXJuOiBjdXN0b21lciBhc2tzIGEgcXVlc3Rpb24sIExMTSBjYWxscyB0aGUgUWRyYW50IHRvb2wsIGFuc3dlcnMiIHsKICAgICAgICAgICAgY3VzdG9tZXIgICAtPiBhZ2VudExvb3AgICIxLiBzZW5kIG1lc3NhZ2UiCiAgICAgICAgICAgIGFnZW50TG9vcCAgLT4gbGxtICAgICAgICAiMi4gY2hhdChtZXNzYWdlcywgdG9vbHMpIgogICAgICAgICAgICBsbG0gICAgICAgIC0+IGFnZW50TG9vcCAgIjMuIHRvb2xfY2FsbDogc2VhcmNoX3Byb2R1Y3RzKHF1ZXJ5LCBjYXRlZ29yeT8pIgogICAgICAgICAgICBhZ2VudExvb3AgIC0+IHRvb2xJbXBsICAgIjQuIGRpc3BhdGNoIHRvb2wiCiAgICAgICAgICAgIHRvb2xJbXBsICAgLT4gZW1iZWRkZXIgICAiNS4gZW5jb2RlKHF1ZXJ5KSIKICAgICAgICAgICAgdG9vbEltcGwgICAtPiBjb2xsZWN0aW9uICI2LiBxdWVyeV9wb2ludHModmVjdG9yLCBmaWx0ZXI/KSIKICAgICAgICAgICAgY29sbGVjdGlvbiAtPiB0b29sSW1wbCAgICI3LiBzY29yZWQgcGF5bG9hZHMiCiAgICAgICAgICAgIHRvb2xJbXBsICAgLT4gYWdlbnRMb29wICAiOC4gSlNPTiByZXN1bHRzIgogICAgICAgICAgICBhZ2VudExvb3AgIC0+IGxsbSAgICAgICAgIjkuIGNoYXQobWVzc2FnZXMgKyB0b29sIHJlc3VsdCkiCiAgICAgICAgICAgIGxsbSAgICAgICAgLT4gYWdlbnRMb29wICAiMTAuIGZpbmFsIGFuc3dlciB0ZXh0IgogICAgICAgICAgICBhZ2VudExvb3AgIC0+IGN1c3RvbWVyICAgIjExLiBwcmludCBhbnN3ZXIiCiAgICAgICAgICAgIGF1dG9sYXlvdXQgbHIKICAgICAgICAgICAgdGl0bGUgIkR5bmFtaWMg4oCUIFRvb2wtQ2FsbGluZyBGbG93IgogICAgICAgIH0KCiAgICAgICAgdGhlbWUgZGVmYXVsdAogICAgfQoKfQ=="
+  },
+  "views" : {
+    "componentViews" : [ {
+      "automaticLayout" : {
+        "applied" : true,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "containerId" : "3",
+      "dimensions" : {
+        "height" : 2026,
+        "width" : 3140
+      },
+      "elements" : [ {
+        "id" : "1",
+        "x" : 199,
+        "y" : 687
+      }, {
+        "id" : "4",
+        "x" : 949,
+        "y" : 687
+      }, {
+        "id" : "5",
+        "x" : 949,
+        "y" : 1287
+      }, {
+        "id" : "6",
+        "x" : 1699,
+        "y" : 779
+      }, {
+        "id" : "7",
+        "x" : 2449,
+        "y" : 779
+      }, {
+        "id" : "8",
+        "x" : 2449,
+        "y" : 179
+      }, {
+        "id" : "10",
+        "x" : 1699,
+        "y" : 179
+      } ],
+      "externalContainerBoundariesVisible" : false,
+      "key" : "Components",
+      "name" : "Component View: Product Search System - search.py",
+      "order" : 3,
+      "relationships" : [ {
+        "id" : "12",
+        "vertices" : [ {
+          "x" : 796,
+          "y" : 1011
+        } ]
+      }, {
+        "id" : "16",
+        "vertices" : [ {
+          "x" : 1633,
+          "y" : 707
+        } ]
+      }, {
+        "id" : "21",
+        "vertices" : [ {
+          "x" : 1464,
+          "y" : 458
+        } ]
+      }, {
+        "id" : "23",
+        "vertices" : [ {
+          "x" : 1530,
+          "y" : 1031
+        } ]
+      }, {
+        "id" : "24"
+      }, {
+        "id" : "26",
+        "vertices" : [ {
+          "x" : 2449,
+          "y" : 658
+        } ]
+      }, {
+        "id" : "31",
+        "vertices" : [ {
+          "x" : 2149,
+          "y" : 612
+        } ]
+      }, {
+        "id" : "33",
+        "vertices" : [ {
+          "x" : 1567,
+          "y" : 734
+        } ]
+      }, {
+        "id" : "36",
+        "vertices" : [ {
+          "x" : 776,
+          "y" : 712
+        } ]
+      } ],
+      "title" : "Components — search.py"
+    } ],
+    "configuration" : {
+      "branding" : { },
+      "lastSavedView" : "SystemContext",
+      "metadataSymbols" : "SquareBrackets",
+      "styles" : { },
+      "terminology" : { },
+      "themes" : [ "https://static.structurizr.com/themes/default/theme.json" ]
+    },
+    "containerViews" : [ {
+      "automaticLayout" : {
+        "applied" : true,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "dimensions" : {
+        "height" : 1452,
+        "width" : 2390
+      },
+      "elements" : [ {
+        "id" : "1",
+        "x" : 1719,
+        "y" : 811
+      }, {
+        "id" : "3",
+        "x" : 969,
+        "y" : 211
+      }, {
+        "id" : "8",
+        "x" : 1719,
+        "y" : 211
+      }, {
+        "id" : "10",
+        "x" : 219,
+        "y" : 211
+      } ],
+      "externalSoftwareSystemBoundariesVisible" : false,
+      "key" : "Containers",
+      "name" : "Container View: Product Search System",
+      "order" : 2,
+      "relationships" : [ {
+        "id" : "13",
+        "vertices" : [ {
+          "x" : 1656,
+          "y" : 574
+        } ]
+      }, {
+        "id" : "18",
+        "vertices" : [ {
+          "x" : 819,
+          "y" : 211
+        } ]
+      }, {
+        "id" : "22",
+        "vertices" : [ {
+          "x" : 819,
+          "y" : 511
+        } ]
+      }, {
+        "id" : "28",
+        "vertices" : [ {
+          "x" : 1569,
+          "y" : 511
+        } ]
+      }, {
+        "id" : "32",
+        "vertices" : [ {
+          "x" : 1569,
+          "y" : 211
+        } ]
+      }, {
+        "id" : "37",
+        "vertices" : [ {
+          "x" : 1456,
+          "y" : 797
+        } ]
+      } ],
+      "softwareSystemId" : "2",
+      "title" : "Containers — Product Search System"
+    } ],
+    "dynamicViews" : [ {
+      "automaticLayout" : {
+        "applied" : true,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "description" : "Single turn: customer asks a question, LLM calls the Qdrant tool, answers",
+      "dimensions" : {
+        "height" : 2065,
+        "width" : 3180
+      },
+      "elementId" : "3",
+      "elements" : [ {
+        "id" : "1",
+        "x" : 1739,
+        "y" : 1407
+      }, {
+        "id" : "4",
+        "x" : 989,
+        "y" : 794
+      }, {
+        "id" : "6",
+        "x" : 1739,
+        "y" : 794
+      }, {
+        "id" : "7",
+        "x" : 2489,
+        "y" : 794
+      }, {
+        "id" : "9",
+        "x" : 2489,
+        "y" : 182
+      }, {
+        "id" : "11",
+        "x" : 239,
+        "y" : 794
+      } ],
+      "externalBoundariesVisible" : false,
+      "key" : "ToolCallingFlow",
+      "name" : "Dynamic View: Product Search System - search.py",
+      "order" : 4,
+      "relationships" : [ {
+        "description" : "1. send message",
+        "id" : "12",
+        "order" : "1",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 1677,
+          "y" : 1164
+        } ]
+      }, {
+        "description" : "2. chat(messages, tools)",
+        "id" : "15",
+        "order" : "2",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 839,
+          "y" : 794
+        } ]
+      }, {
+        "description" : "3. tool_call: search_products(query, category?)",
+        "id" : "19",
+        "order" : "3",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 839,
+          "y" : 1094
+        } ]
+      }, {
+        "description" : "4. dispatch tool",
+        "id" : "23",
+        "order" : "4",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 1589,
+          "y" : 1094
+        } ]
+      }, {
+        "description" : "5. encode(query)",
+        "id" : "24",
+        "order" : "5",
+        "response" : false
+      }, {
+        "description" : "6. query_points(vector, filter?)",
+        "id" : "25",
+        "order" : "6",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 2433,
+          "y" : 754
+        } ]
+      }, {
+        "description" : "7. scored payloads",
+        "id" : "29",
+        "order" : "7",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 2244,
+          "y" : 521
+        } ]
+      }, {
+        "description" : "8. JSON results",
+        "id" : "33",
+        "order" : "8",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 1589,
+          "y" : 794
+        } ]
+      }, {
+        "description" : "9. chat(messages + tool result)",
+        "id" : "15",
+        "order" : "9",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 839,
+          "y" : 644
+        } ]
+      }, {
+        "description" : "10. final answer text",
+        "id" : "19",
+        "order" : "10",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 839,
+          "y" : 1244
+        } ]
+      }, {
+        "description" : "11. print answer",
+        "id" : "36",
+        "order" : "11",
+        "response" : false,
+        "vertices" : [ {
+          "x" : 1475,
+          "y" : 1386
+        } ]
+      } ],
+      "title" : "Dynamic — Tool-Calling Flow"
+    } ],
+    "systemContextViews" : [ {
+      "automaticLayout" : {
+        "applied" : true,
+        "edgeSeparation" : 0,
+        "implementation" : "Graphviz",
+        "nodeSeparation" : 300,
+        "rankDirection" : "LeftRight",
+        "rankSeparation" : 300,
+        "vertices" : false
+      },
+      "dimensions" : {
+        "height" : 800,
+        "width" : 1600
+      },
+      "elements" : [ {
+        "id" : "1",
+        "x" : 199,
+        "y" : 159
+      }, {
+        "id" : "2",
+        "x" : 949,
+        "y" : 159
+      } ],
+      "enterpriseBoundaryVisible" : true,
+      "key" : "SystemContext",
+      "name" : "System Context View: Product Search System",
+      "order" : 1,
+      "relationships" : [ {
+        "id" : "14",
+        "vertices" : [ {
+          "x" : 796,
+          "y" : 483
+        } ]
+      }, {
+        "id" : "38",
+        "vertices" : [ {
+          "x" : 776,
+          "y" : 184
+        } ]
+      } ],
+      "softwareSystemId" : "2",
+      "title" : "System Context — Product Search System"
+    } ]
+  }
+}

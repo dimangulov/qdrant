@@ -116,9 +116,41 @@ The `[tool]` lines show the LLM autonomously choosing the query and filters.
 ```
 qdrant/
 ├── search.py          # Main script
+├── workspace.dsl      # Structurizr C4 architecture diagrams
 ├── qdrant_storage/    # Qdrant persisted data (collections, vectors)
 └── venv/              # Python virtual environment
 ```
+
+---
+
+## Architecture Diagrams
+
+The file [workspace.dsl](workspace.dsl) contains four C4 views (System Context, Containers, Components, Dynamic flow) in Structurizr DSL format.
+
+### Option 1 — VS Code extension (recommended)
+
+1. Open the Extensions panel (`Ctrl+Shift+X`)
+2. Search for **Structurizr** and install the extension by *Simon Brown* (identifier: `systemsarchitect.structurizr`)
+3. Open `workspace.dsl` — syntax highlighting is applied automatically
+4. Open the Command Palette (`Ctrl+Shift+P`) and run **Structurizr: Open Preview** to see a live diagram preview alongside the DSL
+
+### Option 2 — Local Docker renderer
+
+```powershell
+docker run -it --rm -p 8080:8080 `
+    -v "${PWD}:/usr/local/structurizr" `
+    structurizr/lite
+```
+
+Then open **http://localhost:8080** — all views are available in the sidebar and update live as you edit `workspace.dsl`.
+
+### Option 3 — Browser (no install)
+
+1. Open [https://playground.structurizr.com](https://playground.structurizr.com)
+2. Replace the example DSL in the left panel with the full contents of `workspace.dsl`
+3. Press `Ctrl+Enter` or click the play button to render — use the view dropdown to switch between the four diagrams
+
+> **Note:** The playground may reject DSL with unsupported features. If you see an error, try removing the `dynamic` view block as it requires a paid plan.
 
 ---
 
